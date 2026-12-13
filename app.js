@@ -290,12 +290,6 @@ function renderBuffer(result) {
       drawBuffer(byId(id), profile, width, index === 1);
     }
   });
-  const plan = byId("buffer-preview").querySelector(".plan");
-  byId("buffer-location").hidden = !profiles.some((profile) => profile.fitsWidth && profile.risesAbovePath);
-  plan.querySelectorAll(".plan-buffer").forEach((band, index) => {
-    const profile = profiles[index];
-    band.classList.toggle("unavailable", !profile.fitsWidth || !profile.risesAbovePath);
-  });
 }
 
 function update() {

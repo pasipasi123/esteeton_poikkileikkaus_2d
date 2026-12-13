@@ -91,11 +91,6 @@ td { font-variant-numeric: tabular-nums; }
 .buffer-profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .6rem; margin-top: .65rem; }
 .buffer-profiles figure { margin: 0; }
 .buffer-profiles .drawing svg { min-width: 0; }
-.plan { position: relative; display: grid; grid-template-columns: 1fr 3fr 1fr; min-height: 5rem; border: 1px solid var(--line); margin: .5rem 0; background: #f1f5f3; }
-.plan-buffer { background: repeating-linear-gradient(45deg, #e1ad61 0 2px, #f8deb3 2px 6px); }
-.plan-buffer.unavailable { background: #e4ece9; }
-.plan-road { background: var(--road); }
-.plan-crossing { position: absolute; inset: 34% 0; display: grid; place-items: center; background: white; border-block: 1px dashed #516875; font-weight: 700; font-size: .875rem; }
 .sources p { margin: .6rem 0; }
 .sources ul { margin-bottom: 0; padding-left: 1.25rem; }
 a { color: var(--accent); text-underline-offset: .15em; }
