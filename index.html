@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Säädä katupoikkileikkausta ja laske ylityspaikan tarvitsema ajoradan korotus.">
+  <title>Esteetön katupoikkileikkaus</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div>
+        <p class="eyebrow">Katusuunnittelu / Mitoitusprototyyppi</p>
+        <h1>Esteetön katupoikkileikkaus</h1>
+        <p>Säädä katutilaa ja katso, kuinka paljon ajorataa on nostettava ylityskohdassa.</p>
+      </div>
+      <div class="limits" aria-label="Mitoituksen rajat">
+        <div><strong>5 %</strong><span>Luiskan enimmäiskaltevuus</span></div>
+        <div><strong>2 %</strong><span>Kulkuväylän sivukaltevuusraja</span></div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap layout">
+    <form class="settings panel" id="settings" novalidate>
+      <div class="panel-top">
+        <h2>Kadun mitat</h2>
+        <button type="button" class="quiet" id="reset">Palauta</button>
+      </div>
+      <div class="presets" aria-label="Esimerkkikadut">
+        <button type="button" data-preset="narrow">Kapea esimerkki</button>
+        <button type="button" data-preset="wide">Väljä esimerkki</button>
+      </div>
+      <fieldset>
+        <legend>Ylityspaikka</legend>
+        <label class="sr-only" for="crossing">Ylitystapa</label>
+        <select id="crossing" name="crossing">
+          <option value="walk">Suojatie</option>
+          <option value="bike">Pyöräliikenteen ylitys</option>
+        </select>
+        <label for="curb">Reunatuki kulkulinjalla</label>
+        <select id="curb" name="curb" aria-describedby="curb-help">
+          <option value="bevel">Luiskareunatuki 40 / 150 mm</option>
+          <option value="flush">Tasoon upotettu reunatuki</option>
+        </select>
+        <p class="help" id="curb-help"></p>
+        <div class="field-grid" id="street-fields"></div>
+      </fieldset>
+      <fieldset><legend>Vasen puoli</legend><div class="field-grid" id="left-fields"></div></fieldset>
+      <fieldset><legend>Oikea puoli</legend><div class="field-grid" id="right-fields"></div></fieldset>
+      <p class="help">Merkitse väylän leveydeksi 0, jos sitä ei ole. Tasoero mitataan nykyisestä ajoradasta väylän pintaan.</p>
+      <details class="buffer-settings">
+        <summary>Korotettu suoja-alue ylityksen vieressä</summary>
+        <label class="check"><input id="buffer" name="buffer" type="checkbox" checked> Näytä suoja-alue</label>
+        <div class="field-grid" id="buffer-fields"></div>
+      </details>
+    </form>
+
+    <div class="results">
+      <section class="summary panel" id="summary" aria-label="Laskennan tulos" aria-live="polite" aria-atomic="true">
+        <div>
+          <p class="eyebrow">Ajoradan vähimmäiskorotus</p>
+          <div class="metric" id="metric">–</div>
+        </div>
+        <div class="summary-text">
+          <h2 id="summary-title"></h2>
+          <p id="summary-detail"></p>
+        </div>
+      </section>
+
+      <section class="panel sections" aria-labelledby="section-title">
+        <div class="panel-top">
+          <div>
+            <h2 id="section-title">Poikkileikkaus ylityskohdassa</h2>
+            <p class="help">Kuvat samalla mittakaavalla. Korkeuseroja on korostettu.</p>
+          </div>
+        </div>
+        <div class="legend" aria-label="Piirroksen selite">
+          <span><i class="walk"></i>Jalkakäytävä</span><span><i class="bike"></i>Pyörätie</span>
+          <span><i class="separator"></i>Erottelualue</span><span><i class="road"></i>Ajorata</span>
+        </div>
+        <div id="diagrams">
+          <figure><figcaption>Nykyinen ajoradan korko</figcaption><div class="drawing" id="current"></div></figure>
+          <figure><figcaption>Ajoradan ehdotettu korko</figcaption><div class="drawing" id="proposal"></div></figure>
+        </div>
+        <p id="diagram-note" class="help section-note"></p>
+      </section>
+
+      <section class="panel fit" aria-labelledby="fit-title">
+        <h2 id="fit-title">Luiskan tilantarve</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Puoli</th><th scope="col">Erottelualue</th><th scope="col">Tarve nykykorolla</th><th scope="col">Kaltevuus ehdotuksessa</th></tr></thead>
+            <tbody id="fit-rows"></tbody>
+          </table>
+        </div>
+        <p class="help" id="fit-help"></p>
+      </section>
+
+      <section class="panel buffer-preview" id="buffer-preview" aria-labelledby="buffer-title">
+        <h2 id="buffer-title">Suoja-alueen sijainti</h2>
+        <p class="help" id="buffer-note"></p>
+        <div class="plan" role="img" aria-label="Periaatekuva ylhäältä. Suoja-alueet ovat erottelualueella ylityksen molemmin puolin.">
+          <div class="plan-buffer"></div><div class="plan-road"></div><div class="plan-buffer"></div>
+          <div class="plan-crossing"><span>Ylitys</span></div>
+        </div>
+        <p class="help">Periaatekuva ylhäältä, ei mittakaavassa.</p>
+      </section>
+
+      <details class="panel sources">
+        <summary>Laskentaperiaate ja lähteet</summary>
+        <p>Vapaa luiskapituus on erottelualueen leveys, josta vähennetään reunatuen varaama tila. Reunatuen jälkeinen korkeusero saa olla enintään 5 % tästä pituudesta. Molemmille puolille käytetään samaa ajoradan korotusta.</p>
+        <p>Jalkakäytävä ja pyörätie kuvataan vaakasuorina (0 %). Luiskareunatuen 40 mm:n nousu 150 mm:n matkalla on oma detaljinsa. Tasoon upotettu reunatuki mallinnetaan ajoradan tasoisena liitoksena, jonka varaus sisältyy erottelualueen pintaan. Suojatien luiskattu tai tasoon upotettu kulkulinja esitetään poikkileikkauksessa. Pystysuora tunnistereuna sijoittuu sen rinnalle suojatien leveyssuunnassa.</p>
+        <p>Laskuri tarkistaa poikkileikkauksen geometrian. Kohdesuunnittelussa tarkistetaan myös muun muassa odotustila, tunnistereuna ja varoitusalue, kuivatus sekä ajoradan pituusprofiili.</p>
+        <ul>
+          <li><a href="https://sujuva.info/pages/suojatiet.html">Sujuva – Suojatie, erityisesti kohdat 3 ja 4</a></li>
+          <li><a href="https://kaupunkitilaohje.hel.fi/kortti/suojatiet/">Helsingin kaupunkitilaohje – Suojatiet</a></li>
+          <li><a href="https://admin.espoo.fi/sites/default/files/2024-10/5222_801.pdf">Espoon tyyppipiirustus 5222/801A</a></li>
+          <li><a href="https://www.hel.fi/static/hki4all/ohjeet/2022/suraku-kortti-1.pdf">SuRaKu – Suojatiet ja jalkakäytävät</a></li>
+        </ul>
+      </details>
+    </div>
+  </main>
+</body>
+</html>
