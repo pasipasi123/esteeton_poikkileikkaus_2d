@@ -57,5 +57,16 @@ globalThis.StreetGeometry = (() => {
     };
   }
 
-  return { curbs, epsilon, rampLimit, slope, solve };
+  function bufferProfile(side, roadHeight, width, roadReveal) {
+    const top = roadHeight + roadReveal;
+    const pathReveal = top - side.height;
+    return {
+      roadReveal,
+      pathReveal,
+      fitsWidth: width <= side.separator + epsilon,
+      risesAbovePath: pathReveal > epsilon,
+    };
+  }
+
+  return { curbs, epsilon, rampLimit, slope, solve, bufferProfile };
 })();

@@ -120,13 +120,22 @@
       </section>
 
       <section class="panel buffer-preview" id="buffer-preview" aria-labelledby="buffer-title">
-        <h2 id="buffer-title">Suoja-alueen sijainti</h2>
+        <h2 id="buffer-title">Korotettu suoja-alue</h2>
         <p class="help" id="buffer-note"></p>
-        <div class="plan" role="img" aria-label="Periaatekuva ylhäältä. Suoja-alueet ovat erottelualueella ylityksen molemmin puolin.">
-          <div class="plan-buffer"></div><div class="plan-road"></div><div class="plan-buffer"></div>
-          <div class="plan-crossing"><span>Ylitys</span></div>
+        <div id="buffer-figures">
+          <div class="buffer-profiles">
+            <figure><figcaption>Kadun vasen puoli</figcaption><div class="drawing" id="buffer-left"></div></figure>
+            <figure><figcaption>Kadun oikea puoli</figcaption><div class="drawing" id="buffer-right"></div></figure>
+          </div>
+          <p class="help">Poikkileikkaukset ylityksen vierestä. Korkeuseroja on korostettu.</p>
+          <div id="buffer-location">
+            <div class="plan" role="img" aria-label="Ylhäältä katsottuna suoja-alue on ajoradan reunassa. Kaista katkeaa ylityksen kohdalla.">
+              <div class="plan-buffer"></div><div class="plan-road"></div><div class="plan-buffer"></div>
+              <div class="plan-crossing"><span>Ylitys</span></div>
+            </div>
+            <p class="help">Keltainen kaista katkeaa ylityksen kohdalla. Periaatekuva ylhäältä.</p>
+          </div>
         </div>
-        <p class="help">Periaatekuva ylhäältä, ei mittakaavassa.</p>
       </section>
 
       <details class="panel sources">

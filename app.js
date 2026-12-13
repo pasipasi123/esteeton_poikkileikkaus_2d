@@ -1,6 +1,6 @@
 "use strict";
 
-const { curbs, epsilon, rampLimit, slope, solve } = StreetGeometry;
+const { bufferProfile, curbs, epsilon, rampLimit, slope, solve } = StreetGeometry;
 const byId = (id) => document.getElementById(id);
 const form = byId("settings");
 const number = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
@@ -21,7 +21,7 @@ const fields = {
   ],
   buffer: [
     ["buffer-width", "Leveys (m)", 0.01, 20, 0.01],
-    ["buffer-height", "Korkeus (cm)", 0.1, 100, 0.1],
+    ["buffer-height", "Nousu ajoradasta (cm)", 0.1, 100, 0.1],
   ],
 };
 
@@ -224,28 +224,78 @@ function renderFit(result) {
   byId("fit-help").textContent = note;
 }
 
-function renderBuffer(sides) {
+function drawBuffer(target, profile, width, roadOnLeft) {
+  const top = 24;
+  const bottom = 93;
+  const scale = 45 / Math.max(0.15, profile.roadReveal, profile.pathReveal);
+  const roadY = top + scale * profile.roadReveal;
+  const pathY = top + scale * profile.pathReveal;
+  const roadReveal = centimetres(profile.roadReveal);
+  const pathReveal = centimetres(profile.pathReveal);
+  const size = metres(width);
+  const orient = (x) => roadOnLeft ? x : 360 - x;
+  const roadAnchor = roadOnLeft ? "end" : "start";
+  const pathAnchor = roadOnLeft ? "start" : "end";
+  const mirror = roadOnLeft ? "" : 'transform="translate(360 0) scale(-1 1)"';
+  target.innerHTML = `<svg viewBox="0 0 360 101" role="img" aria-labelledby="${target.id}-title">
+    <title id="${target.id}-title">Suoja-alueen leveys ${size}. Reunakiveä näkyy ajoradan puolella ${roadReveal}
+      ja kulkuväylän puolella ${pathReveal}.</title>
+    <g ${mirror}>
+      <rect x="8" y="${roadY}" width="115" height="${bottom - roadY}" fill="#364f61"/>
+      <rect x="123" y="${top}" width="114" height="${bottom - top}" fill="#f3cf86"/>
+      <rect x="237" y="${pathY}" width="115" height="${bottom - pathY}" fill="#a9d8bd"/>
+      <path d="M8 ${roadY}H123V${top}H237V${pathY}H352" fill="none" stroke="#304753" stroke-width="1.5"/>
+    </g>
+    <g text-anchor="middle" fill="#172936" font-size="15" font-weight="700">
+      <text x="180" y="17">${size}</text>
+      <text x="${orient(116)}" y="${(top + roadY) / 2 + 5}" text-anchor="${roadAnchor}">${roadReveal}</text>
+      <text x="${orient(244)}" y="${(top + pathY) / 2 + 5}" text-anchor="${pathAnchor}">${pathReveal}</text>
+      <text x="180" y="83">Suoja-alue</text>
+      <text x="${orient(65)}" y="83" fill="#fff">Ajorata</text>
+      <text x="${orient(294)}" y="83">Kulkuväylä</text>
+    </g>
+  </svg>`;
+}
+
+function renderBuffer(result) {
   const enabled = byId("buffer").checked;
   const inputs = [byId("buffer-width"), byId("buffer-height")];
   for (const input of inputs) input.disabled = !enabled;
   const valid = !enabled || validate(inputs);
-  byId("buffer-preview").hidden = !enabled || !sides;
-  if (!enabled || !sides) return;
-  const width = inputs[0].valueAsNumber;
-  const height = inputs[1].valueAsNumber / 100;
-  const fits = sides.map((side) => valid && width <= side.separator + epsilon);
-  const plan = byId("buffer-preview").querySelector(".plan");
-  plan.querySelectorAll(".plan-buffer").forEach((band, index) => {
-    band.classList.toggle("unavailable", !fits[index]);
-  });
-  let note = "Syötä suoja-alueen leveys ja korkeus.";
-  if (valid) {
-    const fitText = fits.every(Boolean) ? "mahtuu molemmille puolille"
-      : fits.some(Boolean) ? "mahtuu " + (fits[0] ? "vasemmalle" : "oikealle") + " puolelle"
-        : "ei mahdu kummallekaan puolelle";
-    note = centimetres(height) + " korkea ja " + metres(width) + " leveä suoja-alue " + fitText + ".";
+  byId("buffer-preview").hidden = !enabled || !result;
+  if (!enabled || !result) return;
+  const note = byId("buffer-note");
+  byId("buffer-figures").hidden = !valid || result.lift === null;
+  if (!valid) {
+    note.textContent = "Syötä suoja-alueen leveys ja korkeus ajoradasta.";
+    return;
   }
-  byId("buffer-note").textContent = note;
+  if (result.lift === null) {
+    note.textContent = "Suoja-alueen korkeudet lasketaan, kun ajoradan ehdotettu korko on tiedossa.";
+    return;
+  }
+  const width = inputs[0].valueAsNumber;
+  const roadReveal = inputs[1].valueAsNumber / 100;
+  note.textContent = "Suoja-alue nousee " + centimetres(roadReveal)
+    + " ehdotetusta ajoradan tasosta. Piirrokset näyttävät, paljonko reunakiveä näkyy kummallakin reunalla.";
+  const profiles = result.sides.map((side) => bufferProfile(side, result.lift, width, roadReveal));
+  ["buffer-left", "buffer-right"].forEach((id, index) => {
+    const profile = profiles[index];
+    if (!profile.fitsWidth) {
+      emptyDrawing(id, "Erottelualue on kapeampi kuin suoja-alueen tarvitsema " + metres(width) + ".");
+    } else if (!profile.risesAbovePath) {
+      emptyDrawing(id, "Suoja-alueen on noustava yli "
+        + centimetres(roadReveal - profile.pathReveal) + " ajoradasta, jotta se kohoaa myös kulkuväylästä.");
+    } else {
+      drawBuffer(byId(id), profile, width, index === 1);
+    }
+  });
+  const plan = byId("buffer-preview").querySelector(".plan");
+  byId("buffer-location").hidden = !profiles.some((profile) => profile.fitsWidth && profile.risesAbovePath);
+  plan.querySelectorAll(".plan-buffer").forEach((band, index) => {
+    const profile = profiles[index];
+    band.classList.toggle("unavailable", !profile.fitsWidth || !profile.risesAbovePath);
+  });
 }
 
 function update() {
@@ -275,7 +325,7 @@ function update() {
   const result = solve(street);
   renderSummary(street, result);
   renderFit(result);
-  renderBuffer(result.sides);
+  renderBuffer(result);
   if (result.issue?.kind === "width") {
     emptyDrawing("current", "Kadunosat eivät mahdu annettuun kokonaisleveyteen.");
   } else {
