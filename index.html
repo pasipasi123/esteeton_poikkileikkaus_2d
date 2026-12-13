@@ -48,9 +48,29 @@
         <p class="help" id="curb-help"></p>
         <div class="field-grid" id="street-fields"></div>
       </fieldset>
-      <fieldset><legend>Vasen puoli</legend><div class="field-grid" id="left-fields"></div></fieldset>
-      <fieldset><legend>Oikea puoli</legend><div class="field-grid" id="right-fields"></div></fieldset>
-      <p class="help">Merkitse väylän leveydeksi 0, jos sitä ei ole. Tasoero mitataan nykyisestä ajoradasta väylän pintaan.</p>
+      <fieldset>
+        <legend>Vasen puoli</legend>
+        <div class="field-grid" id="left-fields"></div>
+        <div class="shared-setting" id="left-shared-setting" hidden>
+          <label for="left-bike-use">Vasemman pyörätien käyttö</label>
+          <select id="left-bike-use">
+            <option value="shared">Yhdistetty pyörätie ja jalkakäytävä</option>
+            <option value="bike">Vain pyöräliikenne</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Oikea puoli</legend>
+        <div class="field-grid" id="right-fields"></div>
+        <div class="shared-setting" id="right-shared-setting" hidden>
+          <label for="right-bike-use">Oikean pyörätien käyttö</label>
+          <select id="right-bike-use">
+            <option value="shared">Yhdistetty pyörätie ja jalkakäytävä</option>
+            <option value="bike">Vain pyöräliikenne</option>
+          </select>
+        </div>
+      </fieldset>
+      <p class="help">Syötä yhdistetyn väylän koko leveys pyörätien kenttään ja jalkakäytävän leveydeksi 0. Tasoero mitataan nykyisestä ajoradasta väylän pintaan.</p>
       <details class="buffer-settings">
         <summary>Korotettu suoja-alue ylityksen vieressä</summary>
         <label class="check"><input id="buffer" name="buffer" type="checkbox" checked> Näytä suoja-alue</label>
@@ -78,7 +98,7 @@
           </div>
         </div>
         <div class="legend" aria-label="Piirroksen selite">
-          <span><i class="walk"></i>Jalkakäytävä</span><span><i class="bike"></i>Pyörätie</span>
+          <span><i class="walk"></i>Jalkakäytävä</span><span><i class="bike"></i>Pyörätie tai yhdistetty väylä</span>
           <span><i class="separator"></i>Erottelualue</span><span><i class="road"></i>Ajorata</span>
         </div>
         <div id="diagrams">

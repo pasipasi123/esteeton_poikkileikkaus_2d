@@ -52,6 +52,7 @@ function setPreset(name) {
   for (const [key] of fields.street) byId(key).value = preset[key];
   for (const side of ["left", "right"]) {
     for (const [key] of fields.side) byId(side + "-" + key).value = preset[key];
+    byId(side + "-bike-use").value = "shared";
   }
   byId("crossing").value = "walk";
   byId("curb").value = "bevel";
@@ -62,10 +63,15 @@ function setPreset(name) {
 }
 
 function readSide(id, name) {
+  const walk = byId(id + "-walk").valueAsNumber;
+  const bike = byId(id + "-bike").valueAsNumber;
+  const hasBikeUse = walk === 0 && bike > 0;
+  byId(id + "-shared-setting").hidden = !hasBikeUse;
   return {
     name,
-    walk: byId(id + "-walk").valueAsNumber,
-    bike: byId(id + "-bike").valueAsNumber,
+    walk,
+    bike,
+    shared: hasBikeUse && byId(id + "-bike-use").value === "shared",
     separator: byId(id + "-separator").valueAsNumber,
     height: byId(id + "-height").valueAsNumber / 100,
   };
@@ -101,9 +107,9 @@ function renderSummary(street, result) {
     showSummary("invalid", "Kadunosat ylittävät kokonaisleveyden",
       "Leveyttä tarvitaan " + metres(-remainingWidth) + " lisää. Säädä kokonaisleveyttä tai kadunosia.");
   } else if (issue?.kind === "route") {
-    const route = street.crossing === "walk" ? "jalkakäytävä" : "pyörätie";
+    const route = street.crossing === "walk" ? "jalkakäytävän tai yhdistetyn väylän" : "pyörätien";
     showSummary("invalid", "Ylityksen toiselta puolelta puuttuu kulkuväylä",
-      issue.side + " puoli tarvitsee ylitystapaa vastaavan väylän (" + route + ").");
+      issue.side + " puoli tarvitsee " + route + ".");
   } else if (issue?.kind === "curb") {
     showSummary("invalid", "Reunatuki tarvitsee lisää tilaa",
       issue.side + " puoli tarvitsee " + metres(curb.run) + " erottelualuetta luiskareunatukea varten.");
@@ -115,7 +121,7 @@ function renderSummary(street, result) {
     const description = limiting.length === 2 ? "Molemmat puolet määräävät korotuksen."
       : limiting[0].name + " puoli määrää korotuksen.";
     showSummary("raise", "Nosta ajorataa ylityskohdassa",
-      description + " Jalkakäytävä ja pyörätie pysyvät vaakasuorina.", lift);
+      description + " Kulkuväylät pysyvät vaakasuorina.", lift);
   } else {
     showSummary("fit", "Nykyinen ajoradan korko riittää",
       "Luiskat mahtuvat erottelualueille enintään 5 %:n kaltevuudella.", lift);
@@ -248,6 +254,7 @@ function update() {
   byId("curb-help").textContent = curb === "bevel"
     ? "Reunatuki nousee 4 cm ja vie 15 cm erottelualueesta."
     : "Reunatuki on ajoradan tasossa. Nousu tapahtuu erottelualueella.";
+  const sides = [readSide("left", "Vasen"), readSide("right", "Oikea")];
   const inputs = form.querySelectorAll('fieldset input[type="number"]');
   if (!validate(inputs) || !curbs[curb]) {
     showSummary("invalid", "Tarkista mitat", "Täydennä korostetut kentät sallitulla mitalla.");
@@ -263,7 +270,7 @@ function update() {
     width: byId("width").valueAsNumber,
     road: byId("road").valueAsNumber,
     crossing, curb,
-    sides: [readSide("left", "Vasen"), readSide("right", "Oikea")],
+    sides,
   };
   const result = solve(street);
   renderSummary(street, result);

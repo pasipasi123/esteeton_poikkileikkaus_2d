@@ -28,6 +28,11 @@ globalThis.StreetGeometry = (() => {
     return rise / side.availableRun;
   }
 
+  function hasCrossingRoute(side, crossing) {
+    if (crossing === "bike") return side.bike >= epsilon;
+    return side.walk >= epsilon || (side.shared && side.bike >= epsilon);
+  }
+
   function solve(street) {
     const curb = curbs[street.curb];
     const sides = street.sides.map((side) => analyseSide(side, curb));
@@ -38,7 +43,7 @@ globalThis.StreetGeometry = (() => {
     const remainingWidth = street.width - allocatedWidth;
     const commonMin = Math.max(0, ...sides.map((side) => side.minRoad));
     const commonMax = Math.min(...sides.map((side) => side.maxRoad));
-    const missingRoute = sides.find((side) => side[street.crossing] < epsilon);
+    const missingRoute = sides.find((side) => !hasCrossingRoute(side, street.crossing));
     const narrowCurb = sides.find((side) => !side.curbFits);
     let issue = null;
     if (remainingWidth < -epsilon) issue = { kind: "width" };

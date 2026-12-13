@@ -53,6 +53,7 @@ input[aria-invalid="true"] { border-color: #9d321d; background: #fff1eb; }
 .help { font-size: .875rem; color: var(--muted); line-height: 1.45; margin: .25rem 0 0; }
 #curb-help { min-height: 2lh; margin: 0 0 .65rem; }
 .settings > .help { margin-top: .7rem; }
+.shared-setting { margin-top: .55rem; }
 .buffer-settings { margin-top: .85rem; border-top: 1px solid var(--line); padding-top: .7rem; }
 summary { cursor: pointer; font-weight: 700; }
 .check { display: flex; align-items: center; gap: .45rem; margin: .55rem 0; }
