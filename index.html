@@ -71,11 +71,6 @@
         </div>
       </fieldset>
       <p class="help">Syötä yhdistetyn väylän koko leveys pyörätien kenttään ja jalkakäytävän leveydeksi 0. Tasoero mitataan nykyisestä ajoradasta väylän pintaan.</p>
-      <details class="buffer-settings">
-        <summary>Korotettu suoja-alue ylityksen vieressä</summary>
-        <label class="check"><input id="buffer" name="buffer" type="checkbox" checked> Näytä suoja-alue</label>
-        <div class="field-grid" id="buffer-fields"></div>
-      </details>
     </form>
 
     <div class="results">
@@ -97,9 +92,11 @@
             <p class="help">Kuvat samalla mittakaavalla. Korkeuseroja on korostettu.</p>
           </div>
         </div>
+        <label class="check"><input id="show-raised-separator" type="checkbox" checked> Näytä korotettu erottelualue, kun ajorataa nostetaan</label>
         <div class="legend" aria-label="Piirroksen selite">
           <span><i class="walk"></i>Jalkakäytävä</span><span><i class="bike"></i>Pyörätie tai yhdistetty väylä</span>
           <span><i class="separator"></i>Erottelualue</span><span><i class="road"></i>Ajorata</span>
+          <span id="raised-separator-key" hidden><i class="raised-separator"></i>Korotettu erottelualue ylityksen vieressä</span>
         </div>
         <div id="diagrams">
           <figure><figcaption>Nykyinen ajoradan korko</figcaption><div class="drawing" id="current"></div></figure>
@@ -117,18 +114,6 @@
           </table>
         </div>
         <p class="help" id="fit-help"></p>
-      </section>
-
-      <section class="panel buffer-preview" id="buffer-preview" aria-labelledby="buffer-title">
-        <h2 id="buffer-title">Korotettu suoja-alue</h2>
-        <p class="help" id="buffer-note"></p>
-        <div id="buffer-figures">
-          <div class="buffer-profiles">
-            <figure><figcaption>Kadun vasen puoli</figcaption><div class="drawing" id="buffer-left"></div></figure>
-            <figure><figcaption>Kadun oikea puoli</figcaption><div class="drawing" id="buffer-right"></div></figure>
-          </div>
-          <p class="help">Leikkaus kulkee kadun poikki ylityksen vieressä. Korkeuseroja on korostettu.</p>
-        </div>
       </section>
 
       <details class="panel sources">

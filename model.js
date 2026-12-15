@@ -1,6 +1,7 @@
 // Lengths and elevations use metres throughout the calculation.
 globalThis.StreetGeometry = (() => {
   const rampLimit = 0.05;
+  const separatorReveal = 0.12;
   const epsilon = 1e-8;
   const curbs = {
     bevel: { rise: 0.04, run: 0.15 },
@@ -57,16 +58,11 @@ globalThis.StreetGeometry = (() => {
     };
   }
 
-  function bufferProfile(side, roadHeight, width, roadReveal) {
-    const top = roadHeight + roadReveal;
-    const pathReveal = top - side.height;
-    return {
-      roadReveal,
-      pathReveal,
-      fitsWidth: width <= side.separator + epsilon,
-      risesAbovePath: pathReveal > epsilon,
-    };
+  function raisedSeparator(side, roadHeight) {
+    const top = roadHeight + separatorReveal;
+    if (side.separator <= epsilon || top <= side.height + epsilon) return null;
+    return { top, pathReveal: top - side.height };
   }
 
-  return { curbs, epsilon, rampLimit, slope, solve, bufferProfile };
+  return { curbs, epsilon, raisedSeparator, rampLimit, separatorReveal, slope, solve };
 })();

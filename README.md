@@ -16,4 +16,4 @@ Erottelualueelle sijoitetun luiskan enimmäiskaltevuus on 5 %. Jalkakäytävän 
 
 Kapea oletusesimerkki antaa 12 cm:n tasoerolla, 70 cm:n erottelualueella ja luiskareunatuella korotukseksi 5,25 cm. Laskenta koskee ylityksen poikkileikkauksen geometriaa. [Sujuva – Suojatie](https://sujuva.info/pages/suojatiet.html)
 
-Korotettu suoja-alue sijoittuu erottelualueelle ylityksen viereen. Sen nousu mitataan ehdotetusta ajoradan tasosta, ja kulkuväylän puoleinen reunakivinäkymä lasketaan suoja-alueen yläpinnan ja kulkuväylän pinnan erotuksena. Suoja-alue mahtuu, kun erottelualue on riittävän leveä ja suoja-alueen pinta on sekä ajoradan että kulkuväylän yläpuolella.
+Kun ajorataa nostetaan, sama erottelualue näkyy ehdotetussa poikkileikkauksessa kahdessa kohdassa. Ylityskohdan luiska näkyy keltaisena ja ylityksen vieressä korotettu erottelualue läpikuultavana katkoviivakerroksena. Sen yläpinta on 12 cm ehdotetun ajoradan yläpuolella. Kuvan selite kertoo myös kulkuväylän puoleisen reunakivinäkymän. Korotetun erottelualueen voi kytkeä kuvasta pois.

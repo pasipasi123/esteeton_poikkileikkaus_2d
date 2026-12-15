@@ -1,8 +1,9 @@
 "use strict";
 
-const { bufferProfile, curbs, epsilon, rampLimit, slope, solve } = StreetGeometry;
+const { curbs, epsilon, raisedSeparator, separatorReveal, slope, solve } = StreetGeometry;
 const byId = (id) => document.getElementById(id);
 const form = byId("settings");
+const separatorToggle = byId("show-raised-separator");
 const number = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
 const format = (value) => number.format(Math.abs(value) < epsilon ? 0 : value);
 const metres = (value) => format(value) + " m";
@@ -18,10 +19,6 @@ const fields = {
     ["bike", "Pyörätie (m)", 0, 20, 0.01],
     ["separator", "Erottelualue (m)", 0, 20, 0.01],
     ["height", "Tasoero (cm)", 0, 100, 0.1],
-  ],
-  buffer: [
-    ["buffer-width", "Leveys (m)", 0.01, 20, 0.01],
-    ["buffer-height", "Nousu ajoradasta (cm)", 0.1, 100, 0.1],
   ],
 };
 
@@ -56,9 +53,6 @@ function setPreset(name) {
   }
   byId("crossing").value = "walk";
   byId("curb").value = "bevel";
-  byId("buffer").checked = true;
-  byId("buffer-width").value = 0.5;
-  byId("buffer-height").value = 12;
   update();
 }
 
@@ -128,12 +122,13 @@ function renderSummary(street, result) {
   }
 }
 
-function drawing(target, street, result, roadHeight, isProposal) {
+function drawing(target, street, result, roadHeight, isProposal, raisedProfiles = null) {
   const { curb, sides, remainingWidth } = result;
   const [left, right] = sides;
   const margin = Math.max(0, remainingWidth) / 2;
   const x = (distance) => 22 + 756 * distance / street.width;
-  const maxHeight = Math.max(0.24, left.height, right.height, (result.lift ?? 0) + curb.rise);
+  const raisedTop = result.lift > epsilon ? result.lift + separatorReveal : 0;
+  const maxHeight = Math.max(0.24, left.height, right.height, raisedTop);
   const y = (height) => 90 - height * (57 / maxHeight);
   const leftEdge = margin + left.walk + left.bike + left.separator;
   const rightEdge = leftEdge + street.road;
@@ -158,7 +153,7 @@ function drawing(target, street, result, roadHeight, isProposal) {
   function flat(start, end, height, kind, label) {
     if (end - start > epsilon) surface([[start, height], [end, height]], kind, label);
   }
-  function approach(side, edge, direction) {
+  function approach(side, edge, direction, raised) {
     const curbRun = Math.min(curb.run, side.separator);
     const points = [
       [edge, roadHeight],
@@ -167,6 +162,16 @@ function drawing(target, street, result, roadHeight, isProposal) {
     ];
     if (direction === -1) points.reverse();
     surface(points, "separator", metres(side.separator));
+    if (raised) {
+      const start = x(points[0][0]);
+      const end = x(points.at(-1)[0]);
+      const top = y(raised.top);
+      const ramp = points.map(([distance, height]) => `L${x(distance)} ${y(height)}`).join("");
+      markup.push(`<g class="raised-separator-overlay">
+        <path class="raised-separator-fill" d="M${start} ${top}${ramp}V${top}Z"/>
+        <path class="raised-separator-edge" d="M${start} ${y(points[0][1])}V${top}H${end}V${y(points.at(-1)[1])}"/>
+      </g>`);
+    }
   }
   function roadLevelLine(height, color, dashed = false) {
     markup.push(`<line x1="${x(leftEdge)}" x2="${x(rightEdge)}" y1="${y(height)}" y2="${y(height)}"
@@ -179,17 +184,19 @@ function drawing(target, street, result, roadHeight, isProposal) {
   flat(rightEdge + right.separator, rightEdge + right.separator + right.bike, right.height, "bike", metres(right.bike));
   flat(rightEdge + right.separator + right.bike, street.width - margin, right.height, "walk", metres(right.walk));
   flat(street.width - margin, street.width, right.height, "vacant");
-  approach(left, leftEdge, -1);
-  approach(right, rightEdge, 1);
+  approach(left, leftEdge, -1, raisedProfiles?.[0]);
+  approach(right, rightEdge, 1, raisedProfiles?.[1]);
   if (isProposal && roadHeight > epsilon) roadLevelLine(0, "#e1ecf2", true);
   const roadText = roadHeight > epsilon ? "+" + centimetres(roadHeight) : "±0 cm";
+  const overlayDescription = raisedProfiles?.some(Boolean)
+    ? " Korotettu erottelualue näkyy katkoviivalla luiskan päällä." : "";
   markup.push(`<text x="${x((leftEdge + rightEdge) / 2)}" y="${y(roadHeight) - 8}"
     text-anchor="middle" fill="#172936" font-size="14" font-weight="700">${roadText}</text>`);
   markup.push(`<path d="M22 116v9m0-4h756m0-5v9" fill="none" stroke="#728791"/>
     <rect x="362" y="112" width="76" height="19" fill="#fbfcfc"/>
     <text x="400" y="126" text-anchor="middle" fill="#374c57" font-size="12">${metres(street.width)}</text>`);
   target.innerHTML = `<svg viewBox="0 0 800 134" role="img" aria-labelledby="${target.id}-title">
-    <title id="${target.id}-title">Poikkileikkaus. Kadun leveys ${metres(street.width)}. Ajoradan korko ${roadText}.</title>
+    <title id="${target.id}-title">Poikkileikkaus. Kadun leveys ${metres(street.width)}. Ajoradan korko ${roadText}.${overlayDescription}</title>
     ${markup.join("")}</svg>`;
 }
 
@@ -224,72 +231,27 @@ function renderFit(result) {
   byId("fit-help").textContent = note;
 }
 
-function drawBuffer(target, profile, width, roadOnLeft) {
-  const top = 24;
-  const bottom = 93;
-  const scale = 45 / Math.max(0.15, profile.roadReveal, profile.pathReveal);
-  const roadY = top + scale * profile.roadReveal;
-  const pathY = top + scale * profile.pathReveal;
-  const roadReveal = centimetres(profile.roadReveal);
-  const pathReveal = centimetres(profile.pathReveal);
-  const size = metres(width);
-  const orient = (x) => roadOnLeft ? x : 360 - x;
-  const roadAnchor = roadOnLeft ? "end" : "start";
-  const pathAnchor = roadOnLeft ? "start" : "end";
-  const mirror = roadOnLeft ? "" : 'transform="translate(360 0) scale(-1 1)"';
-  target.innerHTML = `<svg viewBox="0 0 360 101" role="img" aria-labelledby="${target.id}-title">
-    <title id="${target.id}-title">Suoja-alueen leveys ${size}. Reunakiveä näkyy ajoradan puolella ${roadReveal}
-      ja kulkuväylän puolella ${pathReveal}.</title>
-    <g ${mirror}>
-      <rect x="8" y="${roadY}" width="115" height="${bottom - roadY}" fill="#364f61"/>
-      <rect x="123" y="${top}" width="114" height="${bottom - top}" fill="#f3cf86"/>
-      <rect x="237" y="${pathY}" width="115" height="${bottom - pathY}" fill="#a9d8bd"/>
-      <path d="M8 ${roadY}H123V${top}H237V${pathY}H352" fill="none" stroke="#304753" stroke-width="1.5"/>
-    </g>
-    <g text-anchor="middle" fill="#172936" font-size="15" font-weight="700">
-      <text x="180" y="17">${size}</text>
-      <text x="${orient(116)}" y="${(top + roadY) / 2 + 5}" text-anchor="${roadAnchor}">${roadReveal}</text>
-      <text x="${orient(244)}" y="${(top + pathY) / 2 + 5}" text-anchor="${pathAnchor}">${pathReveal}</text>
-      <text x="180" y="83">Suoja-alue</text>
-      <text x="${orient(65)}" y="83" fill="#fff">Ajorata</text>
-      <text x="${orient(294)}" y="83">Kulkuväylä</text>
-    </g>
-  </svg>`;
-}
-
-function renderBuffer(result) {
-  const enabled = byId("buffer").checked;
-  const inputs = [byId("buffer-width"), byId("buffer-height")];
-  for (const input of inputs) input.disabled = !enabled;
-  const valid = !enabled || validate(inputs);
-  byId("buffer-preview").hidden = !enabled || !result;
-  if (!enabled || !result) return;
-  const note = byId("buffer-note");
-  byId("buffer-figures").hidden = !valid || result.lift === null;
-  if (!valid) {
-    note.textContent = "Syötä suoja-alueen leveys ja korkeus ajoradasta.";
-    return;
+function renderDiagramNote(result, profiles) {
+  const hasOverlay = profiles?.some(Boolean);
+  byId("raised-separator-key").hidden = !hasOverlay;
+  const notes = [];
+  if (hasOverlay) {
+    notes.push("Keltainen luiska on ylityskohdassa. Violetti katkoviiva näyttää saman erottelualueen korotettuna ylityksen vieressä.");
+    notes.push("Reunakiveä näkyy ajoradan puolella " + centimetres(separatorReveal) + ".");
   }
-  if (result.lift === null) {
-    note.textContent = "Suoja-alueen korkeudet lasketaan, kun ajoradan ehdotettu korko on tiedossa.";
-    return;
-  }
-  const width = inputs[0].valueAsNumber;
-  const roadReveal = inputs[1].valueAsNumber / 100;
-  note.textContent = "Suoja-alue nousee " + centimetres(roadReveal)
-    + " ehdotetusta ajoradan tasosta. Piirrokset näyttävät, paljonko reunakiveä näkyy kummallakin reunalla.";
-  const profiles = result.sides.map((side) => bufferProfile(side, result.lift, width, roadReveal));
-  ["buffer-left", "buffer-right"].forEach((id, index) => {
-    const profile = profiles[index];
-    if (!profile.fitsWidth) {
-      emptyDrawing(id, "Erottelualue on kapeampi kuin suoja-alueen tarvitsema " + metres(width) + ".");
-    } else if (!profile.risesAbovePath) {
-      emptyDrawing(id, "Suoja-alueen on noustava yli "
-        + centimetres(roadReveal - profile.pathReveal) + " ajoradasta, jotta se kohoaa myös kulkuväylästä.");
+  profiles?.forEach((profile, index) => {
+    const side = result.sides[index];
+    const location = index === 0 ? "Vasemmalla" : "Oikealla";
+    if (profile) {
+      notes.push(location + " kulkuväylän puolella reunakiveä näkyy " + centimetres(profile.pathReveal) + ".");
+    } else if (side.separator <= epsilon) {
+      notes.push(location + " erottelualueen leveys on 0 m.");
     } else {
-      drawBuffer(byId(id), profile, width, index === 1);
+      notes.push(location + " erottelualueen yläpinta jää kulkuväylän tasoon tai sen alle.");
     }
   });
+  if (result.lift > epsilon) notes.push("Vaalea katkoviiva näyttää ajoradan alkuperäisen koron.");
+  byId("diagram-note").textContent = notes.join(" ");
 }
 
 function update() {
@@ -306,8 +268,7 @@ function update() {
     emptyDrawing("proposal", "Korotus lasketaan kelvollisilla mitoilla.");
     byId("fit-rows").replaceChildren();
     byId("fit-help").textContent = "";
-    byId("diagram-note").textContent = "";
-    renderBuffer(null);
+    renderDiagramNote({ lift: null }, null);
     return;
   }
   const street = {
@@ -319,29 +280,32 @@ function update() {
   const result = solve(street);
   renderSummary(street, result);
   renderFit(result);
-  renderBuffer(result);
+  const profiles = result.lift > epsilon && separatorToggle.checked
+    ? result.sides.map((side) => raisedSeparator(side, result.lift))
+    : null;
   if (result.issue?.kind === "width") {
     emptyDrawing("current", "Kadunosat eivät mahdu annettuun kokonaisleveyteen.");
   } else {
     drawing(byId("current"), street, result, 0, false);
   }
   if (result.lift === null) emptyDrawing("proposal", "Syötetyillä mitoilla ei saada korotusehdotusta.");
-  else drawing(byId("proposal"), street, result, result.lift, true);
-  byId("diagram-note").textContent = result.lift > epsilon
-    ? "Katkoviiva näyttää ajoradan alkuperäisen koron. Erottelualueen luiskan raja on " + format(rampLimit * 100) + " %."
-    : "";
+  else drawing(byId("proposal"), street, result, result.lift, true, profiles);
+  renderDiagramNote(result, profiles);
 }
 
 addFields(byId("street-fields"), fields.street);
 addFields(byId("left-fields"), fields.side, "left-");
 addFields(byId("right-fields"), fields.side, "right-");
-addFields(byId("buffer-fields"), fields.buffer);
 form.addEventListener("input", (event) => {
   if (event.target.id === "crossing") byId("curb").value = event.target.value === "bike" ? "flush" : "bevel";
   update();
 });
 form.addEventListener("submit", (event) => event.preventDefault());
-byId("reset").addEventListener("click", () => setPreset("narrow"));
+separatorToggle.addEventListener("change", update);
+byId("reset").addEventListener("click", () => {
+  separatorToggle.checked = true;
+  setPreset("narrow");
+});
 for (const button of form.querySelectorAll("[data-preset]")) {
   button.addEventListener("click", () => setPreset(button.dataset.preset));
 }
