@@ -1,9 +1,10 @@
 "use strict";
 
-const { curbs, epsilon, raisedSeparator, separatorReveal, slope, solve } = StreetGeometry;
+const { curbs, epsilon, fitSeparators, raisedSeparator, separatorReveal, slope, solve } = StreetGeometry;
 const byId = (id) => document.getElementById(id);
 const form = byId("settings");
 const separatorToggle = byId("show-raised-separator");
+const allocationStatus = byId("fit-separators-status");
 const number = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
 const format = (value) => number.format(Math.abs(value) < epsilon ? 0 : value);
 const metres = (value) => format(value) + " m";
@@ -53,6 +54,7 @@ function setPreset(name) {
   }
   byId("crossing").value = "walk";
   byId("curb").value = "bevel";
+  allocationStatus.textContent = "";
   update();
 }
 
@@ -81,6 +83,35 @@ function validate(inputs) {
     valid &&= acceptable;
   }
   return valid;
+}
+
+function readStreet() {
+  return {
+    width: byId("width").valueAsNumber,
+    road: byId("road").valueAsNumber,
+    crossing: byId("crossing").value,
+    curb: byId("curb").value,
+    sides: [readSide("left", "Vasen"), readSide("right", "Oikea")],
+  };
+}
+
+function setSeparatorWidths() {
+  const widthFields = ["width", "road", "left-walk", "left-bike", "right-walk", "right-bike"].map(byId);
+  if (!validate(widthFields)) {
+    allocationStatus.textContent = "Tarkista kadun, ajoradan, jalkakäytävien ja pyöräteiden leveydet.";
+    return;
+  }
+  const leftField = byId("left-separator");
+  const widths = fitSeparators(readStreet(), Number(leftField.max));
+  if (!widths) {
+    allocationStatus.textContent = "Ajorata ja kulkuväylät ylittävät jo kadun kokonaisleveyden.";
+    return;
+  }
+  const [left, right] = widths;
+  leftField.value = left;
+  byId("right-separator").value = right;
+  update();
+  allocationStatus.textContent = "Erottelualue vasemmalla " + metres(left) + ", oikealla " + metres(right) + ".";
 }
 
 function showSummary(state, title, detail, lift = null) {
@@ -255,14 +286,12 @@ function renderDiagramNote(result, profiles) {
 }
 
 function update() {
-  const crossing = byId("crossing").value;
-  const curb = byId("curb").value;
-  byId("curb-help").textContent = curb === "bevel"
+  const street = readStreet();
+  byId("curb-help").textContent = street.curb === "bevel"
     ? "Reunatuki nousee 4 cm ja vie 15 cm erottelualueesta."
     : "Reunatuki on ajoradan tasossa. Nousu tapahtuu erottelualueella.";
-  const sides = [readSide("left", "Vasen"), readSide("right", "Oikea")];
   const inputs = form.querySelectorAll('fieldset input[type="number"]');
-  if (!validate(inputs) || !curbs[curb]) {
+  if (!validate(inputs) || !curbs[street.curb]) {
     showSummary("invalid", "Tarkista mitat", "Täydennä korostetut kentät sallitulla mitalla.");
     emptyDrawing("current", "Piirros päivittyy, kun mitat ovat kelvolliset.");
     emptyDrawing("proposal", "Korotus lasketaan kelvollisilla mitoilla.");
@@ -271,12 +300,6 @@ function update() {
     renderDiagramNote({ lift: null }, null);
     return;
   }
-  const street = {
-    width: byId("width").valueAsNumber,
-    road: byId("road").valueAsNumber,
-    crossing, curb,
-    sides,
-  };
   const result = solve(street);
   renderSummary(street, result);
   renderFit(result);
@@ -297,10 +320,12 @@ addFields(byId("street-fields"), fields.street);
 addFields(byId("left-fields"), fields.side, "left-");
 addFields(byId("right-fields"), fields.side, "right-");
 form.addEventListener("input", (event) => {
+  if (event.target.type === "number") allocationStatus.textContent = "";
   if (event.target.id === "crossing") byId("curb").value = event.target.value === "bike" ? "flush" : "bevel";
   update();
 });
 form.addEventListener("submit", (event) => event.preventDefault());
+byId("fit-separators").addEventListener("click", setSeparatorWidths);
 separatorToggle.addEventListener("change", update);
 byId("reset").addEventListener("click", () => {
   separatorToggle.checked = true;

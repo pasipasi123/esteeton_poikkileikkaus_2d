@@ -38,9 +38,9 @@ h2 { font-size: 1.14rem; letter-spacing: -.02em; line-height: 1.3; margin: 0 0 .
 .presets { display: flex; gap: .45rem; margin: .7rem 0 1rem; flex-wrap: wrap; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-.presets button, .quiet { font-weight: 700; font-size: .875rem; border-radius: .38rem; }
-.presets button { border: 1px solid #a8c6bc; background: #e9f4ef; color: #164c40; padding: .4rem .55rem; }
-.presets button:hover { background: #d1eade; }
+.presets button, .secondary-button, .quiet { font-weight: 700; font-size: .875rem; border-radius: .38rem; }
+.presets button, .secondary-button { border: 1px solid #a8c6bc; background: #e9f4ef; color: #164c40; padding: .4rem .55rem; }
+.presets button:hover, .secondary-button:hover { background: #d1eade; }
 .quiet { border: 0; background: transparent; padding: .15rem 0; color: var(--accent); text-decoration: underline; text-underline-offset: .15rem; }
 fieldset { margin: 0; padding: .2rem 0 0; border: 0; min-width: 0; }
 fieldset + fieldset { margin-top: .9rem; }
@@ -55,6 +55,8 @@ input[aria-invalid="true"] { border-color: #9d321d; background: #fff1eb; }
 .help { font-size: .875rem; color: var(--muted); line-height: 1.45; margin: .25rem 0 0; }
 #curb-help { min-height: 2lh; margin: 0 0 .65rem; }
 .settings > .help { margin-top: .7rem; }
+.separator-allocation { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+#fit-separators-status:empty { margin: 0; }
 .shared-setting { margin-top: .55rem; }
 summary { cursor: pointer; font-weight: 700; }
 .check { display: flex; align-items: center; gap: .45rem; margin: .55rem 0; }

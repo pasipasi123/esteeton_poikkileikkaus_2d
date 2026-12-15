@@ -34,12 +34,26 @@ globalThis.StreetGeometry = (() => {
     return side.walk >= epsilon || (side.shared && side.bike >= epsilon);
   }
 
+  function widthWithoutSeparators(street) {
+    return street.sides.reduce((width, side) => width + side.walk + side.bike, street.road);
+  }
+
+  function fitSeparators(street, maxWidth) {
+    const available = street.width - widthWithoutSeparators(street);
+    if (available < -epsilon) return null;
+
+    // Round down to the centimetre so the new widths fit inside the street.
+    const availableCm = Math.floor((Math.min(available, 2 * maxWidth) + epsilon) * 100);
+    const leftCm = Math.floor(availableCm / 2);
+    return [leftCm / 100, (availableCm - leftCm) / 100];
+  }
+
   function solve(street) {
     const curb = curbs[street.curb];
     const sides = street.sides.map((side) => analyseSide(side, curb));
     const allocatedWidth = sides.reduce(
-      (width, side) => width + side.walk + side.bike + side.separator,
-      street.road,
+      (width, side) => width + side.separator,
+      widthWithoutSeparators(street),
     );
     const remainingWidth = street.width - allocatedWidth;
     const commonMin = Math.max(0, ...sides.map((side) => side.minRoad));
@@ -64,5 +78,5 @@ globalThis.StreetGeometry = (() => {
     return { top, pathReveal: top - side.height };
   }
 
-  return { curbs, epsilon, raisedSeparator, rampLimit, separatorReveal, slope, solve };
+  return { curbs, epsilon, fitSeparators, raisedSeparator, rampLimit, separatorReveal, slope, solve };
 })();

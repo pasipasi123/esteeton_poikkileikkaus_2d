@@ -8,6 +8,8 @@ Avaa `index.html` selaimessa. Prototyyppi toimii paikallisesti ilman asennusta t
 
 Valitse ylitystapa ja reunatuki. Syötä ajoradan ja koko kadun leveys sekä kummankin puolen jalkakäytävän, pyörätien ja erottelualueen leveys. Anna tasoero nykyisestä ajoradasta väylän pintaan. Kapealla ja väljällä esimerkillä voit kokeilla laskuria valmiilla mitoilla.
 
+**Erotusalue/luiska** vähentää kadun kokonaisleveydestä ajoradan ja kulkuväylät ja jakaa vapaan leveyden mahdollisimman tasan kahdeksi erottelualueeksi senttimetrin tarkkuudella. Voit hienosäätää leveyksiä käsin.
+
 Syötä yhdistetyn pyörätien ja jalkakäytävän koko leveys pyörätien kenttään ja jalkakäytävän leveydeksi 0. Yhdistetty väylä kelpaa sekä suojatien että pyöräliikenteen ylityksen päätepisteeksi. Pelkälle pyörätielle valitse kentästä **Pyörätien käyttö** vaihtoehto **Vain pyöräliikenne**.
 
 ## Laskenta
