@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Säädä katupoikkileikkausta ja laske ylityspaikan tarvitsema ajoradan korotus.">
   <title>Esteetön katupoikkileikkaus</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="model.js?v=3" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -91,12 +91,18 @@
       </section>
 
       <section class="panel sections" aria-labelledby="section-title">
-        <div class="panel-top">
+        <div class="panel-top diagram-header">
           <div>
             <h2 id="section-title">Poikkileikkaus ylityskohdassa</h2>
             <p class="help">Yleiskuvien korkeuseroja on korostettu.</p>
           </div>
+          <button type="button" class="primary-button" id="share-section">Jaa poikkileikkaus</button>
         </div>
+        <div class="share-link" id="share-link" hidden>
+          <label for="share-url">Jakolinkki</label>
+          <input id="share-url" type="url" readonly>
+        </div>
+        <p class="help" id="share-status" role="status"></p>
         <label class="check"><input id="show-raised-separator" type="checkbox" checked> Näytä korotettu erotusalue/luiska, kun ajorataa nostetaan</label>
         <div class="legend" aria-label="Piirroksen selite">
           <span><i class="walk"></i>Jalkakäytävä</span><span><i class="bike"></i>Pyörätie tai yhdistetty väylä</span>

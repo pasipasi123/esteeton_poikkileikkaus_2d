@@ -5,6 +5,9 @@ const byId = (id) => document.getElementById(id);
 const form = byId("settings");
 const separatorToggle = byId("show-raised-separator");
 const allocationStatus = byId("fit-separators-status");
+const shareLink = byId("share-link");
+const shareUrl = byId("share-url");
+const shareStatus = byId("share-status");
 const number = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
 const format = (value) => number.format(Math.abs(value) < epsilon ? 0 : value);
 const metres = (value) => format(value) + " m";
@@ -84,6 +87,64 @@ function validate(inputs) {
     valid &&= acceptable;
   }
   return valid;
+}
+
+function shareFields() {
+  return [...form.querySelectorAll('input[type="number"], select'), separatorToggle];
+}
+
+async function shareSection() {
+  if (!validate(form.querySelectorAll('input[type="number"]'))) {
+    shareStatus.textContent = "Tarkista mitat ennen jakolinkin luomista.";
+    return;
+  }
+  const params = new URLSearchParams({ v: "1" });
+  for (const field of shareFields()) {
+    params.set(field.id, field.type === "checkbox" ? String(Number(field.checked)) : field.value);
+  }
+  const url = new URL(window.location.protocol === "file:"
+    ? "https://pasipasi123.github.io/esteeton_poikkileikkaus_2d/"
+    : window.location.href);
+  url.search = "";
+  url.hash = params.toString();
+  const link = url.href;
+  shareUrl.value = link;
+  shareLink.hidden = false;
+  shareStatus.textContent = "";
+  try {
+    await navigator.clipboard.writeText(link);
+    if (!shareLink.hidden && shareUrl.value === link) shareStatus.textContent = "Jakolinkki kopioitu leikepöydälle.";
+  } catch {
+    if (shareLink.hidden || shareUrl.value !== link) return;
+    shareUrl.focus();
+    shareUrl.select();
+    shareStatus.textContent = "Kopioi linkki kentästä.";
+  }
+}
+
+function canRestoreField(field, value) {
+  if (value === null || value.trim() === "") return false;
+  if (field.type === "checkbox") return value === "0" || value === "1";
+  if (field.type === "number") {
+    const numberValue = Number(value);
+    return Number.isFinite(numberValue) && numberValue >= Number(field.min) && numberValue <= Number(field.max);
+  }
+  return [...field.options].some((option) => option.value === value);
+}
+
+function restoreSharedSection() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  if (params.get("v") !== "1") return;
+  const settings = shareFields().map((field) => [field, params.get(field.id)]);
+  if (!settings.every(([field, value]) => canRestoreField(field, value))) {
+    shareStatus.textContent = "Jakolinkistä puuttuu asetuksia tai jokin arvo on virheellinen.";
+    return;
+  }
+  for (const [field, value] of settings) {
+    if (field.type === "checkbox") field.checked = value === "1";
+    else field.value = field.type === "number" ? String(Number(value)) : value;
+  }
+  update();
 }
 
 function readStreet() {
@@ -359,6 +420,8 @@ function renderDiagramNote(result, profiles) {
 }
 
 function update() {
+  shareLink.hidden = true;
+  shareStatus.textContent = "";
   const street = readStreet();
   byId("curb-help").textContent = street.curb === "bevel"
     ? "Harmaa reunakivi nousee 4 cm ja vie 15 cm erotusalueen/luiskan leveydestä."
@@ -401,6 +464,7 @@ form.addEventListener("input", (event) => {
 });
 form.addEventListener("submit", (event) => event.preventDefault());
 byId("fit-separators").addEventListener("click", setSeparatorWidths);
+byId("share-section").addEventListener("click", shareSection);
 separatorToggle.addEventListener("change", update);
 byId("reset").addEventListener("click", () => {
   separatorToggle.checked = true;
@@ -410,3 +474,5 @@ for (const button of form.querySelectorAll("[data-preset]")) {
   button.addEventListener("click", () => setPreset(button.dataset.preset));
 }
 setPreset("narrow");
+restoreSharedSection();
+window.addEventListener("hashchange", restoreSharedSection);

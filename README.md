@@ -12,6 +12,8 @@ Valitse ylitystapa ja reunatuki. Syötä ajoradan ja koko kadun leveys sekä kum
 
 Syötä yhdistetyn pyörätien ja jalkakäytävän koko leveys pyörätien kenttään ja jalkakäytävän leveydeksi 0. Yhdistetty väylä kelpaa sekä suojatien että pyöräliikenteen ylityksen päätepisteeksi. Pelkälle pyörätielle valitse kentästä **Pyörätien käyttö** vaihtoehto **Vain pyöräliikenne**.
 
+**Jaa poikkileikkaus** muodostaa linkin nykyisistä mitoista ja valinnoista. Linkin avaaminen täyttää asetukset ja laskee poikkileikkauksen. Asetukset kulkevat osoitteen #‑osan mukana, ja laskenta tapahtuu selaimessa.
+
 ## Laskenta
 
 Luiskan enimmäiskaltevuus on 5 %. Jalkakäytävän ja pyörätien sivukaltevuus on mallissa 0 %. Harmaana piirretty luiskareunatuki nousee 40 mm ja varaa erotusalueen/luiskan leveydestä 150 mm. Tasoon upotettu reunatuki mallinnetaan ajoradan tasoisena liitoksena. Laskuri etsii molemmille puolille yhteisen ajoradan koron.
