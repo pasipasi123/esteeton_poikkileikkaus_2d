@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Säädä katupoikkileikkausta ja laske ylityspaikan tarvitsema ajoradan korotus.">
   <title>Esteetön katupoikkileikkaus</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="model.js?v=3" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -72,8 +72,8 @@
       </fieldset>
       <p class="help">Syötä yhdistetyn väylän koko leveys pyörätien kenttään ja jalkakäytävän leveydeksi 0. Tasoero mitataan nykyisestä ajoradasta väylän pintaan.</p>
       <div class="separator-allocation">
-        <button type="button" class="secondary-button" id="fit-separators" aria-describedby="fit-separators-help">Erotusalue/luiska</button>
-        <p class="help" id="fit-separators-help">Jaa kadun jäljelle jäävä leveys erottelualueille.</p>
+        <button type="button" class="secondary-button" id="fit-separators" aria-describedby="fit-separators-help">Lisää luiskat</button>
+        <p class="help" id="fit-separators-help">Jaa jäljelle jäävä leveys kadun molempien puolten Erotusalue/luiska-kenttiin.</p>
         <p class="help" id="fit-separators-status" role="status"></p>
       </div>
     </form>
@@ -94,27 +94,33 @@
         <div class="panel-top">
           <div>
             <h2 id="section-title">Poikkileikkaus ylityskohdassa</h2>
-            <p class="help">Kuvat samalla mittakaavalla. Korkeuseroja on korostettu.</p>
+            <p class="help">Yleiskuvien korkeuseroja on korostettu.</p>
           </div>
         </div>
-        <label class="check"><input id="show-raised-separator" type="checkbox" checked> Näytä korotettu erottelualue, kun ajorataa nostetaan</label>
+        <label class="check"><input id="show-raised-separator" type="checkbox" checked> Näytä korotettu erotusalue/luiska, kun ajorataa nostetaan</label>
         <div class="legend" aria-label="Piirroksen selite">
           <span><i class="walk"></i>Jalkakäytävä</span><span><i class="bike"></i>Pyörätie tai yhdistetty väylä</span>
-          <span><i class="separator"></i>Erottelualue</span><span><i class="road"></i>Ajorata</span>
-          <span id="raised-separator-key" hidden><i class="raised-separator"></i>Korotettu erottelualue ylityksen vieressä</span>
+          <span><i class="separator"></i>Erotusalue/luiska</span><span><i class="curb"></i>Reunakivi</span>
+          <span><i class="road"></i>Ajorata</span>
+          <span id="raised-separator-key" hidden><i class="raised-separator"></i>Korotettu erotusalue/luiska ylityksen vieressä</span>
         </div>
         <div id="diagrams">
           <figure><figcaption>Nykyinen ajoradan korko</figcaption><div class="drawing" id="current"></div></figure>
           <figure><figcaption>Ajoradan ehdotettu korko</figcaption><div class="drawing" id="proposal"></div></figure>
         </div>
         <p id="diagram-note" class="help section-note"></p>
+        <section class="ramp-detail" aria-labelledby="ramp-detail-title">
+          <h3 id="ramp-detail-title">Suositeltu luiska mittakaavassa</h3>
+          <p class="help">Vaaka- ja pystysuunnassa on sama mittakaava. Molemmat puolet on piirretty samalla suurennoksella.</p>
+          <div class="ramp-detail-grid" id="ramp-details"></div>
+        </section>
       </section>
 
       <section class="panel fit" aria-labelledby="fit-title">
         <h2 id="fit-title">Luiskan tilantarve</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th scope="col">Puoli</th><th scope="col">Erottelualue</th><th scope="col">Tarve nykykorolla</th><th scope="col">Kaltevuus ehdotuksessa</th></tr></thead>
+            <thead><tr><th scope="col">Puoli</th><th scope="col">Erotusalue/luiska</th><th scope="col">Tarve nykykorolla</th><th scope="col">Kaltevuus ehdotuksessa</th></tr></thead>
             <tbody id="fit-rows"></tbody>
           </table>
         </div>
@@ -123,8 +129,8 @@
 
       <details class="panel sources">
         <summary>Laskentaperiaate ja lähteet</summary>
-        <p>Vapaa luiskapituus on erottelualueen leveys, josta vähennetään reunatuen varaama tila. Reunatuen jälkeinen korkeusero saa olla enintään 5 % tästä pituudesta. Molemmille puolille käytetään samaa ajoradan korotusta.</p>
-        <p>Jalkakäytävä ja pyörätie kuvataan vaakasuorina (0 %). Luiskareunatuen 40 mm:n nousu 150 mm:n matkalla on oma detaljinsa. Tasoon upotettu reunatuki mallinnetaan ajoradan tasoisena liitoksena, jonka varaus sisältyy erottelualueen pintaan. Suojatien luiskattu tai tasoon upotettu kulkulinja esitetään poikkileikkauksessa. Pystysuora tunnistereuna sijoittuu sen rinnalle suojatien leveyssuunnassa.</p>
+        <p>Luiskan vaakapituus saadaan vähentämällä reunatuen varaama tila kentän <strong>Erotusalue/luiska</strong> leveydestä. Reunatuen jälkeinen korkeusero saa olla enintään 5 % tästä pituudesta. Molemmille puolille käytetään samaa ajoradan korotusta.</p>
+        <p>Jalkakäytävä ja pyörätie kuvataan vaakasuorina (0 %). Luiskareunatuen 40 mm:n nousu 150 mm:n matkalla piirretään harmaana. Tasoon upotettu reunatuki mallinnetaan ajoradan tasoisena liitoksena. Suojatien luiskattu tai tasoon upotettu kulkulinja esitetään poikkileikkauksessa. Pystysuora tunnistereuna sijoittuu sen rinnalle suojatien leveyssuunnassa.</p>
         <p>Laskuri tarkistaa poikkileikkauksen geometrian. Kohdesuunnittelussa tarkistetaan myös muun muassa odotustila, tunnistereuna ja varoitusalue, kuivatus sekä ajoradan pituusprofiili.</p>
         <ul>
           <li><a href="https://sujuva.info/pages/suojatiet.html">Sujuva – Suojatie, erityisesti kohdat 3 ja 4</a></li>

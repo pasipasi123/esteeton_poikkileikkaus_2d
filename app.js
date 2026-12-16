@@ -1,6 +1,6 @@
 "use strict";
 
-const { curbs, epsilon, fitSeparators, raisedSeparator, separatorReveal, slope, solve } = StreetGeometry;
+const { curbs, epsilon, fitSeparators, raisedSeparator, rampLimit, separatorReveal, slope, solve } = StreetGeometry;
 const byId = (id) => document.getElementById(id);
 const form = byId("settings");
 const separatorToggle = byId("show-raised-separator");
@@ -9,6 +9,7 @@ const number = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
 const format = (value) => number.format(Math.abs(value) < epsilon ? 0 : value);
 const metres = (value) => format(value) + " m";
 const centimetres = (value) => format(value * 100) + " cm";
+const percent = (grade) => format(Math.abs(grade) * 100) + " %";
 
 const fields = {
   street: [
@@ -18,7 +19,7 @@ const fields = {
   side: [
     ["walk", "Jalkakäytävä (m)", 0, 20, 0.01],
     ["bike", "Pyörätie (m)", 0, 20, 0.01],
-    ["separator", "Erottelualue (m)", 0, 20, 0.01],
+    ["separator", "Erotusalue/luiska (m)", 0, 20, 0.01],
     ["height", "Tasoero (cm)", 0, 100, 0.1],
   ],
 };
@@ -111,7 +112,7 @@ function setSeparatorWidths() {
   leftField.value = left;
   byId("right-separator").value = right;
   update();
-  allocationStatus.textContent = "Erottelualue vasemmalla " + metres(left) + ", oikealla " + metres(right) + ".";
+  allocationStatus.textContent = "Erotusalue/luiska vasemmalla " + metres(left) + ", oikealla " + metres(right) + ".";
 }
 
 function showSummary(state, title, detail, lift = null) {
@@ -137,10 +138,10 @@ function renderSummary(street, result) {
       issue.side + " puoli tarvitsee " + route + ".");
   } else if (issue?.kind === "curb") {
     showSummary("invalid", "Reunatuki tarvitsee lisää tilaa",
-      issue.side + " puoli tarvitsee " + metres(curb.run) + " erottelualuetta luiskareunatukea varten.");
+      issue.side + " puoli tarvitsee luiskareunatukea varten vähintään " + metres(curb.run) + " leveän erotusalueen/luiskan.");
   } else if (issue?.kind === "height") {
     showSummary("invalid", "Yhteistä korotuskorkoa ei löydy",
-      "Muuta erottelualueiden leveyksiä tai tasoeroja, jotta molemmille puolille mahtuu enintään 5 %:n luiska.");
+      "Säädä Erotusalue/luiska-kenttien leveyksiä tai tasoeroja, jotta molemmille puolille mahtuu enintään 5 %:n luiska.");
   } else if (lift > epsilon) {
     const limiting = sides.filter((side) => Math.abs(side.minRoad - lift) < epsilon);
     const description = limiting.length === 2 ? "Molemmat puolet määräävät korotuksen."
@@ -149,8 +150,25 @@ function renderSummary(street, result) {
       description + " Kulkuväylät pysyvät vaakasuorina.", lift);
   } else {
     showSummary("fit", "Nykyinen ajoradan korko riittää",
-      "Luiskat mahtuvat erottelualueille enintään 5 %:n kaltevuudella.", lift);
+      "Luiskat mahtuvat enintään 5 %:n kaltevuudella.", lift);
   }
+}
+
+function approachProfile(side, curb, roadHeight) {
+  const curbRun = side.curbFits ? curb.run : 0;
+  return {
+    points: [[0, roadHeight], [curbRun, roadHeight + (side.curbFits ? curb.rise : 0)], [side.separator, side.height]],
+    hasCurb: curbRun > epsilon,
+    grade: side.curbFits && side.availableRun > epsilon ? slope(side, curb, roadHeight) : null,
+  };
+}
+
+function surfaceShape(coords, kind, bottom) {
+  const profile = coords.map((point) => point.join(",")).join(" ");
+  const start = coords[0][0];
+  const end = coords.at(-1)[0];
+  return `<polygon class="surface-${kind}" points="${profile} ${end},${bottom} ${start},${bottom}"/>
+    <polyline class="surface-outline" points="${profile}"/>`;
 }
 
 function drawing(target, street, result, roadHeight, isProposal, raisedProfiles = null) {
@@ -163,18 +181,14 @@ function drawing(target, street, result, roadHeight, isProposal, raisedProfiles 
   const y = (height) => 90 - height * (57 / maxHeight);
   const leftEdge = margin + left.walk + left.bike + left.separator;
   const rightEdge = leftEdge + street.road;
+  const roadCenter = x((leftEdge + rightEdge) / 2);
   const bottom = 111;
-  const colors = {
-    walk: "#a9d8bd", bike: "#9dc9e1", separator: "#f3cf86", road: "#364f61", vacant: "#e5ecee",
-  };
   const markup = [];
+  const gradeDescriptions = [];
   function surface(points, kind, label = "") {
     const coords = points.map(([distance, height]) => [x(distance), y(height)]);
     const [start, end] = [coords[0][0], coords.at(-1)[0]];
-    const profile = coords.map((point) => point.join(",")).join(" ");
-    const fill = colors[kind];
-    markup.push(`<polygon points="${profile} ${end},${bottom} ${start},${bottom}" fill="${fill}"/>`);
-    markup.push(`<polyline points="${profile}" fill="none" stroke="#304753" stroke-width="1.5"/>`);
+    markup.push(surfaceShape(coords, kind, bottom));
     if (label && end - start > 64) {
       const location = (start + end) / 2;
       const color = kind === "road" ? "#fff" : "#213641";
@@ -185,14 +199,12 @@ function drawing(target, street, result, roadHeight, isProposal, raisedProfiles 
     if (end - start > epsilon) surface([[start, height], [end, height]], kind, label);
   }
   function approach(side, edge, direction, raised) {
-    const curbRun = Math.min(curb.run, side.separator);
-    const points = [
-      [edge, roadHeight],
-      [edge + direction * curbRun, roadHeight + (side.curbFits ? curb.rise : 0)],
-      [edge + direction * side.separator, side.height],
-    ];
+    const profile = approachProfile(side, curb, roadHeight);
+    const fromRoad = profile.points.map(([distance, height]) => [edge + direction * distance, height]);
+    const points = [...fromRoad];
     if (direction === -1) points.reverse();
     surface(points, "separator", metres(side.separator));
+    if (profile.hasCurb) surface(fromRoad.slice(0, 2), "curb");
     if (raised) {
       const start = x(points[0][0]);
       const end = x(points.at(-1)[0]);
@@ -202,6 +214,15 @@ function drawing(target, street, result, roadHeight, isProposal, raisedProfiles 
         <path class="raised-separator-fill" d="M${start} ${top}${ramp}V${top}Z"/>
         <path class="raised-separator-edge" d="M${start} ${y(points[0][1])}V${top}H${end}V${y(points.at(-1)[1])}"/>
       </g>`);
+    }
+    if (profile.grade !== null) {
+      const midpoint = x((fromRoad[1][0] + fromRoad[2][0]) / 2);
+      const labelX = direction === -1 ? Math.min(midpoint, roadCenter - 52) : Math.max(midpoint, roadCenter + 52);
+      const labelY = y(Math.max(fromRoad[1][1], side.height, raised?.top ?? 0)) - 8;
+      const tooSteep = Math.abs(profile.grade) > rampLimit + epsilon ? " shortfall" : "";
+      markup.push(`<text class="grade-label${tooSteep}" x="${Math.max(32, Math.min(768, labelX))}" y="${labelY}"
+        text-anchor="middle">${percent(profile.grade)}</text>`);
+      gradeDescriptions.push(side.name + " luiska " + percent(profile.grade) + ".");
     }
   }
   function roadLevelLine(height, color, dashed = false) {
@@ -220,14 +241,14 @@ function drawing(target, street, result, roadHeight, isProposal, raisedProfiles 
   if (isProposal && roadHeight > epsilon) roadLevelLine(0, "#e1ecf2", true);
   const roadText = roadHeight > epsilon ? "+" + centimetres(roadHeight) : "±0 cm";
   const overlayDescription = raisedProfiles?.some(Boolean)
-    ? " Korotettu erottelualue näkyy katkoviivalla luiskan päällä." : "";
-  markup.push(`<text x="${x((leftEdge + rightEdge) / 2)}" y="${y(roadHeight) - 8}"
+    ? " Korotettu erotusalue/luiska näkyy katkoviivalla." : "";
+  markup.push(`<text x="${roadCenter}" y="${y(roadHeight) - 8}"
     text-anchor="middle" fill="#172936" font-size="14" font-weight="700">${roadText}</text>`);
   markup.push(`<path d="M22 116v9m0-4h756m0-5v9" fill="none" stroke="#728791"/>
     <rect x="362" y="112" width="76" height="19" fill="#fbfcfc"/>
     <text x="400" y="126" text-anchor="middle" fill="#374c57" font-size="12">${metres(street.width)}</text>`);
   target.innerHTML = `<svg viewBox="0 0 800 134" role="img" aria-labelledby="${target.id}-title">
-    <title id="${target.id}-title">Poikkileikkaus. Kadun leveys ${metres(street.width)}. Ajoradan korko ${roadText}.${overlayDescription}</title>
+    <title id="${target.id}-title">Poikkileikkaus. Kadun leveys ${metres(street.width)}. Ajoradan korko ${roadText}. ${gradeDescriptions.join(" ")}${overlayDescription}</title>
     ${markup.join("")}</svg>`;
 }
 
@@ -236,6 +257,58 @@ function emptyDrawing(id, message) {
   text.className = "empty";
   text.textContent = message;
   byId(id).replaceChildren(text);
+}
+
+function drawRampDetails(result) {
+  const { curb, lift, sides } = result;
+  if (lift === null) {
+    emptyDrawing("ramp-details", "Mittakuva näkyy, kun ajoradan ehdotettu korko voidaan laskea.");
+    return;
+  }
+  const widest = Math.max(0.5, ...sides.map((side) => side.separator));
+  const highest = Math.max(lift + curb.rise, ...sides.map((side) => side.height));
+  const lowest = Math.min(lift, ...sides.map((side) => side.height));
+  const scale = Math.min(244 / widest, 48 / Math.max(0.1, highest - lowest));
+  const scaleLength = [5, 2, 1, 0.5, 0.25, 0.1, 0.05].find((length) => length * scale <= 92);
+  const scaleEnd = 26 + scaleLength * scale;
+  const y = (height) => 32 + (highest - height) * scale;
+  const bottom = 93;
+  const figures = sides.map((side, index) => {
+    const caption = `<figcaption>${side.name} puoli</figcaption>`;
+    if (side.separator <= epsilon) {
+      return `<figure>${caption}<p class="help detail-measures">Erotusalue/luiska on 0 m.</p></figure>`;
+    }
+
+    const direction = index === 0 ? -1 : 1;
+    const x = (distance) => 180 + direction * (distance - side.separator / 2) * scale;
+    const profile = approachProfile(side, curb, lift);
+    const coords = profile.points.map(([distance, height]) => [x(distance), y(height)]);
+    const [road, curbEnd, path] = coords;
+    const roadEnd = index === 0 ? 334 : 26;
+    const pathEnd = index === 0 ? 26 : 334;
+    const pathKind = side.bike > epsilon ? "bike" : "walk";
+    const rise = side.height - profile.points[1][1];
+    const measures = profile.grade === null
+      ? "Reunakiven vaakapituus " + metres(curb.run) + "."
+      : "Luiskan vaakapituus " + metres(side.availableRun) + ". "
+        + (rise < -epsilon ? "Lasku " : "Nousu ") + centimetres(Math.abs(rise)) + ".";
+    const grade = profile.grade === null ? "" : `<text class="grade-label" x="${(curbEnd[0] + path[0]) / 2}"
+      y="${Math.min(curbEnd[1], path[1]) - 7}" text-anchor="middle">${percent(profile.grade)}</text>`;
+    return `<figure>${caption}
+      <div class="drawing"><svg viewBox="0 0 360 124" role="img" aria-labelledby="ramp-title-${index}">
+        <title id="ramp-title-${index}">${side.name} puoli. ${profile.grade === null ? "" : "Kaltevuus " + percent(profile.grade) + ". "}${measures}</title>
+        ${surfaceShape([[roadEnd, road[1]], road], "road", bottom)}
+        ${surfaceShape([path, [pathEnd, path[1]]], pathKind, bottom)}
+        ${surfaceShape([curbEnd, path], "separator", bottom)}
+        ${profile.hasCurb ? surfaceShape([road, curbEnd], "curb", bottom) : ""}
+        ${grade}
+        <path d="M26 104v8m0-4H${scaleEnd}m0-4v8" fill="none" stroke="#304753"/>
+        <text x="${scaleEnd + 7}" y="112" fill="#374c57" font-size="12">${metres(scaleLength)}</text>
+      </svg></div>
+      <p class="help detail-measures">${measures}</p>
+    </figure>`;
+  });
+  byId("ramp-details").innerHTML = figures.join("");
 }
 
 function renderFit(result) {
@@ -252,7 +325,7 @@ function renderFit(result) {
     required.textContent = metres(side.currentRequired);
     if (side.currentRequired > side.separator + epsilon) required.className = "shortfall";
     const grade = result.lift === null ? null : slope(side, result.curb, result.lift);
-    row.insertCell().textContent = grade === null ? "–" : format(Math.abs(grade) * 100) + " %"
+    row.insertCell().textContent = grade === null ? "–" : percent(grade)
       + (grade < -epsilon ? " (laskee väylälle)" : "");
   }
   const remaining = result.remainingWidth;
@@ -267,7 +340,7 @@ function renderDiagramNote(result, profiles) {
   byId("raised-separator-key").hidden = !hasOverlay;
   const notes = [];
   if (hasOverlay) {
-    notes.push("Keltainen luiska on ylityskohdassa. Violetti katkoviiva näyttää saman erottelualueen korotettuna ylityksen vieressä.");
+    notes.push("Keltainen luiska on ylityskohdassa. Violetti katkoviiva näyttää korotetun erotusalueen/luiskan ylityksen vieressä.");
     notes.push("Reunakiveä näkyy ajoradan puolella " + centimetres(separatorReveal) + ".");
   }
   profiles?.forEach((profile, index) => {
@@ -276,9 +349,9 @@ function renderDiagramNote(result, profiles) {
     if (profile) {
       notes.push(location + " kulkuväylän puolella reunakiveä näkyy " + centimetres(profile.pathReveal) + ".");
     } else if (side.separator <= epsilon) {
-      notes.push(location + " erottelualueen leveys on 0 m.");
+      notes.push(location + " erotusalueen/luiskan leveys on 0 m.");
     } else {
-      notes.push(location + " erottelualueen yläpinta jää kulkuväylän tasoon tai sen alle.");
+      notes.push(location + " erotusalueen/luiskan yläpinta jää kulkuväylän tasoon tai sen alle.");
     }
   });
   if (result.lift > epsilon) notes.push("Vaalea katkoviiva näyttää ajoradan alkuperäisen koron.");
@@ -288,13 +361,14 @@ function renderDiagramNote(result, profiles) {
 function update() {
   const street = readStreet();
   byId("curb-help").textContent = street.curb === "bevel"
-    ? "Reunatuki nousee 4 cm ja vie 15 cm erottelualueesta."
-    : "Reunatuki on ajoradan tasossa. Nousu tapahtuu erottelualueella.";
+    ? "Harmaa reunakivi nousee 4 cm ja vie 15 cm erotusalueen/luiskan leveydestä."
+    : "Reunatuki on ajoradan tasossa. Nousu tapahtuu luiskalla.";
   const inputs = form.querySelectorAll('fieldset input[type="number"]');
   if (!validate(inputs) || !curbs[street.curb]) {
     showSummary("invalid", "Tarkista mitat", "Täydennä korostetut kentät sallitulla mitalla.");
     emptyDrawing("current", "Piirros päivittyy, kun mitat ovat kelvolliset.");
     emptyDrawing("proposal", "Korotus lasketaan kelvollisilla mitoilla.");
+    drawRampDetails({ lift: null });
     byId("fit-rows").replaceChildren();
     byId("fit-help").textContent = "";
     renderDiagramNote({ lift: null }, null);
@@ -313,6 +387,7 @@ function update() {
   }
   if (result.lift === null) emptyDrawing("proposal", "Syötetyillä mitoilla ei saada korotusehdotusta.");
   else drawing(byId("proposal"), street, result, result.lift, true, profiles);
+  drawRampDetails(result);
   renderDiagramNote(result, profiles);
 }
 

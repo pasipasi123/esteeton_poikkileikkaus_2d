@@ -10,6 +10,7 @@
   --walk: #a9d8bd;
   --bike: #9dc9e1;
   --separator: #f3cf86;
+  --curb: #a4aeb5;
   --raised-separator: #653e8d;
   --raised-separator-fill: rgb(101 62 141 / 14%);
   --road: #364f61;
@@ -76,6 +77,7 @@ summary { cursor: pointer; font-weight: 700; }
 .legend .walk { background: var(--walk); }
 .legend .bike { background: var(--bike); }
 .legend .separator { background: var(--separator); }
+.legend .curb { background: var(--curb); }
 .legend .road { background: var(--road); }
 .legend .raised-separator { background: var(--raised-separator-fill); border: 2px dashed var(--raised-separator); }
 figure { margin: 0; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; }
@@ -84,9 +86,24 @@ figcaption { font-size: .9rem; font-weight: 700; background: #f2f6f7; border-bot
 .drawing { overflow-x: auto; }
 .drawing svg { width: 100%; min-width: 31rem; height: auto; display: block; background: #fbfcfc; }
 .drawing .empty { margin: 0; padding: .85rem; color: var(--muted); }
+.surface-walk { fill: var(--walk); }
+.surface-bike { fill: var(--bike); }
+.surface-separator { fill: var(--separator); }
+.surface-curb { fill: var(--curb); }
+.surface-road { fill: var(--road); }
+.surface-vacant { fill: #e5ecee; }
+.surface-outline { fill: none; stroke: #304753; stroke-width: 1.5; }
+.grade-label { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.grade-label.shortfall { fill: #893b15; }
 .raised-separator-fill { fill: var(--raised-separator-fill); }
 .raised-separator-edge { fill: none; stroke: var(--raised-separator); stroke-width: 2; stroke-dasharray: 4 3; }
 .section-note { margin-top: .55rem; }
+.ramp-detail { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.ramp-detail h3 { font-size: 1rem; margin: 0; }
+.ramp-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .6rem; margin-top: .6rem; }
+.ramp-detail-grid figure { margin: 0; }
+.ramp-detail-grid svg { min-width: 0; }
+.ramp-detail-grid .detail-measures { padding: .15rem .6rem .5rem; }
 .table-wrap { overflow-x: auto; margin: .4rem 0; }
 table { width: 100%; text-align: left; border-collapse: collapse; font-size: .875rem; }
 th, td { padding: .5rem .45rem; border-bottom: 1px solid var(--line); }
