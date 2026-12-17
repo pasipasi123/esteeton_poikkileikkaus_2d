@@ -30,6 +30,7 @@ body { margin: 0; line-height: 1.5; }
 .masthead-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; padding-block: 1.8rem 2rem; }
 .masthead h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; letter-spacing: -.045em; margin: .25rem 0 .45rem; }
 .masthead p { margin: 0; color: var(--cream); }
+.masthead p + p { margin-top: .4rem; }
 .eyebrow { font-size: .79rem; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; margin: 0; }
 .limits { display: flex; flex-wrap: wrap; gap: .75rem; }
 .limits div { border: 1px solid var(--sand); border-radius: .55rem; padding: .5rem .75rem; }
